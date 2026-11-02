@@ -29,10 +29,11 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}dialog[open]{animation:modal
 @media(max-width:480px){.cycle-date{font-size:25px}.cycle-card{padding:14px 12px}.cycle-actions{grid-template-columns:1fr 1fr}.cycle-actions button:nth-child(3),.cycle-actions .wide{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-.report-dialog{width:min(1000px,calc(100% - 24px));padding:20px}.report-dialog .modalhead{position:sticky;top:-20px;background:var(--panel);padding:12px 0;z-index:1}.report-page{margin:18px 0 28px}.report-page img{display:block;width:100%;height:auto;border-radius:12px;background:#fff;margin-bottom:12px}.report-page a{display:inline-block;background:#3873c9;border:1px solid #6b9cde;border-radius:10px;padding:10px 16px;color:#fff;text-decoration:none;font-weight:600}.report-page a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.quick{grid-template-columns:repeat(5,minmax(0,1fr))}
+.report-dialog{width:min(1000px,calc(100% - 24px));padding:20px}.report-dialog .modalhead{position:sticky;top:-20px;background:var(--panel);padding:12px 0;z-index:1}.report-page{margin:18px 0 28px}.report-page img{display:block;width:100%;height:auto;border-radius:12px;background:var(--bg);margin-bottom:12px}.report-page a{display:inline-block;background:#3873c9;border:1px solid #6b9cde;border-radius:10px;padding:10px 16px;color:#fff;text-decoration:none;font-weight:600}.report-page a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 </style>
 </head>
-<body><main class="wrap"><h1>Календарь часов</h1><p class="subtitle">Ваш график, выходные и дата зарплаты</p><div class="layout"><section class="panel"><div class="dates"><div><label for="start">Начальная дата</label><input id="start" type="date" min="1900-01-01" max="9998-12-31"></div><div><label for="end">Конечная дата</label><input id="end" type="date" min="1900-01-01" max="9998-12-31"></div></div><div id="error" class="error" role="alert"></div><div class="nav"><button id="prev" aria-label="Предыдущий месяц">‹</button><strong id="month"></strong><button id="next" aria-label="Следующий месяц">›</button></div><div class="week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div id="calendar" class="grid"></div><div class="legend"><span><i class="dot" style="background:#3c6598"></i>Выбранный период</span><span><i class="dot" style="background:#91733e"></i>Свои часы</span><span><i class="dot" style="background:#804457"></i>Выходной</span><span><i class="dot" style="background:#6ce3b7"></i>Зарплата</span></div><div class="hint">Нажмите на день, чтобы изменить часы или отметить выходной. По умолчанию каждый день — 12 часов, включая субботу и воскресенье.</div><div class="actions"><button id="today">Текущий месяц</button><button id="toStart">К начальной дате</button><button id="reset">Сбросить изменения периода</button></div><div id="changes" class="changes"></div></section><section class="panel"><h2>Итоги выбранного периода</h2><div class="stats"><div class="stat main"><span class="caption">Всего рабочих часов</span><div class="value" id="hours">—</div></div><div class="stat"><span class="caption">Рабочих дней</span><div class="value" id="worked">—</div></div><div class="stat"><span class="caption">Выходных</span><div class="value" id="rest">—</div></div></div><div class="detail" id="period"></div><div class="detail" id="customInfo"></div>
+<body><main class="wrap"><h1>Календарь часов</h1><p class="subtitle">Ваш график, выходные и дата зарплаты</p><div class="layout"><section class="panel"><div class="dates"><div><label for="start">Начальная дата</label><input id="start" type="date" min="1900-01-01" max="9998-12-31"></div><div><label for="end">Конечная дата</label><input id="end" type="date" min="1900-01-01" max="9998-12-31"></div></div><div id="error" class="error" role="alert"></div><div class="nav"><button id="prev" aria-label="Предыдущий месяц">‹</button><strong id="month"></strong><button id="next" aria-label="Следующий месяц">›</button></div><div class="week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div id="calendar" class="grid"></div><div class="legend"><span><i class="dot" style="background:#3c6598"></i>Выбранный период</span><span><i class="dot" style="background:#91733e"></i>Свои часы</span><span><i class="dot" style="background:#804457"></i>Выходной</span><span><i class="dot" style="background:#6ce3b7"></i>Зарплата</span></div><div id="scheduleHint" class="hint"></div><div class="actions"><button id="today">Текущий месяц</button><button id="toStart">К начальной дате</button><button id="reset">Сбросить изменения периода</button></div><div id="changes" class="changes"></div></section><section class="panel"><h2>Итоги выбранного периода</h2><div class="stats"><div class="stat main"><span class="caption">Всего рабочих часов</span><div class="value" id="hours">—</div></div><div class="stat"><span class="caption">Рабочих дней</span><div class="value" id="worked">—</div></div><div class="stat"><span class="caption">Выходных</span><div class="value" id="rest">—</div></div></div><div class="detail" id="period"></div><div class="detail" id="customInfo"></div>
 <div class="actions"><button id="exportReport" class="primary">Скриншот отчёта</button></div><div class="detail">PNG с днями, часами и итогами выбранного периода, включая выходные.</div>
 <div class="cycle-section">
   <div class="cycle-head"><h2>Зарплатный цикл</h2><button id="cycleSettings" class="smallbtn">Настроить</button></div>
@@ -51,17 +52,22 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}dialog[open]{animation:modal
   <div id="cycleHelp" class="cycle-help"></div><div id="cycleUpcoming" class="cycle-next"></div>
   <details class="cycle-history"><summary>История выплат</summary><div id="paymentHistory"></div></details>
 </div>
-</section></div><div id="saved" class="footer">Данные сохраняются в этом браузере на этом устройстве. Интернет не требуется. Будущие дни без ручных изменений считаются по 12 часов.</div></main>
-<dialog id="editor" aria-labelledby="editTitle"><form id="editForm"><div class="modalhead"><h2 id="editTitle">Часы за день</h2><button type="button" id="closeEdit" aria-label="Закрыть">×</button></div><div id="editDate" class="muted" style="margin-bottom:18px"></div><label for="dayHours">Сколько часов работали?</label><input id="dayHours" type="number" min="0" max="24" step="0.01" inputmode="decimal" required><div class="quick"><button type="button" data-hours="0">Выходной</button><button type="button" data-hours="9">9 ч</button><button type="button" data-hours="10">10 ч</button><button type="button" data-hours="12">12 ч</button></div><div class="modnote">Можно указать своё значение от 0 до 24 часов, в том числе дробное: например 9,5. Ноль часов означает выходной.</div><div id="editError" class="error" role="alert"></div><div class="modalbuttons"><button type="submit" class="primary">Сохранить</button><button type="button" id="defaultHours">Вернуть 12 часов</button><button type="button" id="cancelEdit">Отмена</button></div></form></dialog>
+</section></div><div id="saved" class="footer">Данные сохраняются в этом браузере на этом устройстве. Интернет не требуется. Дни без ручных изменений считаются по выбранному шаблону часов.</div></main>
+<dialog id="editor" aria-labelledby="editTitle"><form id="editForm"><div class="modalhead"><h2 id="editTitle">Часы за день</h2><button type="button" id="closeEdit" aria-label="Закрыть">×</button></div><div id="editDate" class="muted" style="margin-bottom:18px"></div><label for="dayHours">Сколько часов работали?</label><input id="dayHours" type="number" min="0" max="24" step="0.01" inputmode="decimal" required><div class="quick"><button type="button" data-hours="0">Выходной</button><button type="button" data-hours="7">7 ч</button><button type="button" data-hours="9">9 ч</button><button type="button" data-hours="10">10 ч</button><button type="button" data-hours="12">12 ч</button></div><div class="modnote">Можно указать своё значение от 0 до 24 часов, в том числе дробное: например 9,5. Ноль часов означает выходной.</div><div id="editError" class="error" role="alert"></div><div class="modalbuttons"><button type="submit" class="primary">Сохранить</button><button type="button" id="defaultHours">Вернуть по шаблону</button><button type="button" id="cancelEdit">Отмена</button></div></form></dialog>
 
 <input id="mode" type="hidden" value="work">
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
 <form id="settingsForm">
   <div class="modalhead"><h2 id="settingsTitle">Настройки цикла</h2><button type="button" data-close="settingsDialog" aria-label="Закрыть">×</button></div>
-  <label for="cycleLength">Длина цикла в днях</label><input id="cycleLength" type="number" min="1" max="366" step="1" required>
+  <label for="settingsStart">Начало нового цикла и шаблона</label><input id="settingsStart" type="date" min="1900-01-01" max="9998-12-31" required>
+  <div class="field"><label for="hoursPreset">Часов в день по умолчанию</label><select id="hoursPreset"><option value="12">12 часов</option><option value="7">7 часов</option><option value="custom">Своё значение</option></select></div>
+  <div id="customHoursField" class="field" hidden><label for="templateHours">Свои часы в день · от 0,01 до 24</label><input id="templateHours" type="number" min="0.01" max="24" step="0.01" inputmode="decimal" value="7"></div>
+  <div class="field"><label for="templateApply">Ручные изменения с даты начала</label><select id="templateApply"><option value="keep">Сохранить мои часы и выходные</option><option value="reset">Заполнить заново по шаблону</option></select></div>
+  <div class="field"><label for="cycleLength">Длина цикла в днях</label><input id="cycleLength" type="number" min="1" max="366" step="1" required></div>
   <div class="field"><label for="settingsMode">Правило расчёта</label><select id="settingsMode"><option value="work">Рабочие дни · выходные пропускаются</option><option value="calendar">Календарные дни · перенос с выходного</option></select></div>
-  <div class="modnote">Первый цикл начинается с начальной даты календаря. При изменении начала, длины или режима создаётся отдельная сетка циклов. История прежних выплат сохраняется.</div>
-  <div class="modalbuttons"><button class="primary" type="submit">Сохранить</button><button type="button" data-close="settingsDialog">Отмена</button></div>
+  <div class="modnote">Шаблон действует каждый день с указанной даты, включая субботу и воскресенье, до следующего шаблона. Прошлые дни до этой даты не меняются. Ноль часов в календаре — выходной. При заполнении заново ручные часы и выходные с даты начала заменяются шаблоном.</div>
+  <div id="settingsPreview" class="paybox" role="status" aria-live="polite"></div>
+  <div class="modalbuttons"><button class="primary" type="submit">Применить и пересчитать</button><button type="button" data-close="settingsDialog">Отмена</button></div>
 </form></dialog>
 <dialog id="paymentDialog" aria-labelledby="paymentTitle">
 <form id="paymentForm">
@@ -103,12 +109,24 @@ const todayKey = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),Str
 const todayN = parse(todayKey);
 function load(storageKey) {try {const x = JSON.parse(localStorage.getItem(storageKey)||'{}');return x && typeof x === 'object' ? x : {}} catch {return {}}}
 const saved = load(KEY), extra = load(EXTRA_KEY);
+// Changes to a template affect only dates from its start; older plans remain intact.
+let hourTemplates=[];
+if(Array.isArray(extra.hourTemplates)) {
+  const unique=new Map();
+  for(const t of extra.hourTemplates)if(t&&Number.isFinite(parse(t.start))&&typeof t.hours==='number'&&Number.isFinite(t.hours)&&t.hours>=0.01&&t.hours<=24)unique.set(t.start,Math.round(t.hours*100)/100);
+  hourTemplates=[...unique].sort(([a],[b])=>a.localeCompare(b)).map(([start,hours])=>({start,hours}));
+}
+function templateFor(date,templates=hourTemplates) {
+  let hours=12;
+  for(const t of templates){if(t.start>date)break;hours=t.hours}
+  return hours;
+}
 let overrides = {};
 if (saved.hours && typeof saved.hours === 'object' && !Array.isArray(saved.hours)) {
   for (const [date,h] of Object.entries(saved.hours)) {
     if (Number.isFinite(parse(date)) && typeof h === 'number' && Number.isFinite(h) && h >= 0 && h <= 24) {
       const rounded = Math.round(h*100)/100;
-      if (rounded !== 12) overrides[date] = rounded;
+      overrides[date] = rounded;
     }
   }
 } else if (Array.isArray(saved.off)) {
@@ -123,7 +141,7 @@ let viewDate = new Date(parse($('start').value));
 let viewY = viewDate.getUTCFullYear(), viewM = viewDate.getUTCMonth();
 let cycleIndex = 0, activeCycle = null, payDates = [], editKey = null;
 let paymentTarget = null, toastTimer;
-const hoursFor = date => Object.hasOwn(overrides,date) ? overrides[date] : 12;
+const hoursFor = (date,manual=overrides,templates=hourTemplates) => Object.hasOwn(manual,date) ? manual[date] : templateFor(date,templates);
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function toast(message) {
   $('toast').textContent = message;
@@ -134,23 +152,33 @@ function toast(message) {
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({start:$('start').value,end:$('end').value,mode:$('mode').value,hours:overrides,off:Object.keys(overrides).filter(k=>overrides[k]===0)}));
-    localStorage.setItem(EXTRA_KEY, JSON.stringify({length:cycleLength,payments}));
+    localStorage.setItem(EXTRA_KEY, JSON.stringify({length:cycleLength,payments,hourTemplates}));
   } catch {
     $('saved').textContent = 'Браузер запретил сохранение. Расчёт работает, но изменения могут исчезнуть после закрытия страницы.';
   }
 }
 function entriesIn(a,b) {return Object.entries(overrides).filter(([date])=>{const n=parse(date);return n>=a&&n<=b})}
-function total(a,b) {
+function total(a,b,templates=hourTemplates,manual=overrides) {
   if (b<a) return {days:0,hours:0,rest:0,worked:0,custom:0};
   const days = Math.round((b-a)/DAY)+1;
-  let hours = days*12, rest=0, custom=0;
-  for (const [,h] of entriesIn(a,b)) {hours+=h-12;if(h===0)rest++;else custom++}
+  let hours=0,cursor=a,base=templateFor(key(a),templates),rest=0,custom=0;
+  for(const t of templates) {
+    const n=parse(t.start);if(n<=a)continue;if(n>b)break;
+    hours+=(n-cursor)/DAY*base;cursor=n;base=t.hours;
+  }
+  hours+=((b-cursor)/DAY+1)*base;
+  for(const [date,h] of Object.entries(manual)) {
+    const n=parse(date);if(n<a||n>b)continue;
+    const expected=templateFor(date,templates);hours+=h-expected;
+    if(h===0)rest++;else if(h!==expected)custom++;
+  }
   return {days,hours:Math.round(hours*100)/100,rest,worked:days-rest,custom};
 }
-function workingDue(a,count) {
+function workingDue(a,count,manual=overrides) {
   let due = a+(count-1)*DAY;
-  for (let i=0;i<=Object.keys(overrides).length+1;i++) {
-    const off=entriesIn(a,due).filter(([,h])=>h===0).length;
+  const offDays=Object.entries(manual).filter(([,h])=>h===0).map(([date])=>parse(date));
+  for (let i=0;i<=offDays.length+1;i++) {
+    const off=offDays.filter(n=>n>=a&&n<=due).length;
     const next=a+(count+off-1)*DAY;
     if (next===due) break;
     due=next;
@@ -192,7 +220,7 @@ function renderCalendar() {
   for(let d=1;d<=count;d++) {
     const n=Date.UTC(viewY,viewM,d),date=key(n),h=hoursFor(date),btn=document.createElement('button');
     btn.type='button';btn.dataset.date=date;
-    btn.className='day'+(n>=a&&n<=b?' range':'')+(h===0?' off':h!==12?' custom':'')+(payDates.includes(n)?' pay':'')+(date===todayKey?' today':'');
+    btn.className='day'+(n>=a&&n<=b?' range':'')+(h===0?' off':h!==templateFor(date)?' custom':'')+(payDates.includes(n)?' pay':'')+(date===todayKey?' today':'');
     const top=document.createElement('span');top.className='num';top.textContent=d;
     const sub=document.createElement('small');sub.textContent=h===0?'выходной':num(h)+' ч';
     btn.append(top,sub);btn.setAttribute('aria-label',fmt(n)+', '+(h===0?'выходной':num(h)+' часов')+'. Изменить');
@@ -206,7 +234,7 @@ function syncQuick() {
 }
 function openEditor(date) {
   editKey=date;$('editDate').textContent=fmt(parse(date));$('dayHours').value=hoursFor(date);$('editError').textContent='';
-  syncQuick();$('editor').showModal();$('dayHours').focus();$('dayHours').select();
+  $('defaultHours').textContent='Вернуть '+num(templateFor(date))+' ч по шаблону';syncQuick();$('editor').showModal();$('dayHours').focus();$('dayHours').select();
 }
 function closeEditor() {$('editor').close();editKey=null}
 $('editForm').addEventListener('submit',event=>{
@@ -214,10 +242,10 @@ $('editForm').addEventListener('submit',event=>{
   if(!editKey)return;
   if(raw===''||!Number.isFinite(h)||h<0||h>24){$('editError').textContent='Укажите число от 0 до 24.';return}
   const rounded=Math.round(h*100)/100;
-  if(rounded===12)delete overrides[editKey];else overrides[editKey]=rounded;
+  if(rounded===templateFor(editKey))delete overrides[editKey];else overrides[editKey]=rounded;
   closeEditor();update();toast('Часы за день сохранены');
 });
-$('defaultHours').onclick=()=>{if(editKey)delete overrides[editKey];closeEditor();update();toast('Возвращено 12 часов')};
+$('defaultHours').onclick=()=>{if(editKey)delete overrides[editKey];closeEditor();update();toast('Возвращены часы по шаблону')};
 $('closeEdit').onclick=closeEditor;$('cancelEdit').onclick=closeEditor;
 $('editor').addEventListener('close',()=>{editKey=null});
 $('editor').addEventListener('cancel',()=>{editKey=null});
@@ -277,19 +305,20 @@ function renderCycle() {
   if(paid){const badge=document.createElement('span');badge.className='badge';badge.textContent='✓ Выплачено · '+shortDate(parse(paid.date))+(paid.amount!==null?' · '+num(paid.amount):'');$('cycleStatus').append(badge)}
   $('markPaid').disabled=!!paid;$('markPaid').textContent=paid?'Выплата отмечена':'Отметить выплату';
   $('cyclePrev').disabled=cycleIndex===0;$('cycleNext').disabled=!Number.isFinite(dueAt(cycleIndex+1));
-  $('cycleHelp').textContent=(work?'Любой день с часами > 0 считается одним рабочим. Выходные пропускаются. Короткая смена меняет сумму часов, но не длину цикла.':'Сроки считаются от начальной даты через каждые '+cycleLength+' дней. Дата на выходном переносится на следующий рабочий день.')+' Часы считаются автоматически: 12 ч по умолчанию, с учётом ваших изменений. Прогресс — по завершённым дням, без сегодняшнего.';
+  $('cycleHelp').textContent=(work?'Любой день с часами > 0 считается одним рабочим. Выходные пропускаются. Короткая смена меняет сумму часов, но не длину цикла.':'Сроки считаются от начальной даты через каждые '+cycleLength+' дней. Дата на выходном переносится на следующий рабочий день.')+' Часы считаются по шаблону с учётом ваших изменений. Прогресс — по завершённым дням, без сегодняшнего.';
   const upcoming=[dueAt(cycleIndex+1),dueAt(cycleIndex+2)].filter(Number.isFinite);
   $('cycleUpcoming').textContent=upcoming.length?'Следующие даты: '+upcoming.map(shortDate).join(' и ')+'.':'Следующие даты вне допустимого диапазона.';
   payDates=[c.end,...upcoming];
 }
 function update() {
   persist();const valid=validPeriod(),a=parse($('start').value),b=parse($('end').value);
+  $('scheduleHint').textContent='Нажмите на день, чтобы изменить часы или отметить выходной. Шаблон на начало периода: '+num(templateFor($('start').value))+' ч каждый день, включая субботу и воскресенье. Изменить шаблон можно в настройках цикла.';
   $('error').textContent=valid?'':'Укажите корректные даты: конечная дата должна быть не раньше начальной.';
   $('exportReport').disabled=!valid;$('reset').disabled=!valid;$('toStart').disabled=!Number.isFinite(a);
   if(valid) {
     const t=total(a,b);$('hours').textContent=num(t.hours)+' ч';$('worked').textContent=num(t.worked);$('rest').textContent=num(t.rest);
     $('period').textContent=fmt(a)+' — '+fmt(b)+' · '+num(t.days)+' календарных дней.';
-    $('customInfo').textContent=t.custom?'Дней с индивидуальными часами: '+t.custom+'. Все значения учтены в общей сумме.':'Рабочие дни без изменений считаются по 12 часов.';
+    $('customInfo').textContent=t.custom?'Дней с индивидуальными часами: '+t.custom+'. Все значения учтены в общей сумме.':'Дни без изменений считаются по шаблону: '+num(templateFor(key(a)))+' ч на начало периода.';
   } else {
     for(const id of ['hours','worked','rest'])$(id).textContent='—';
     $('period').textContent='';$('customInfo').textContent='';
@@ -304,7 +333,7 @@ $('today').onclick=()=>setView(todayN);$('toStart').onclick=()=>setView(parse($(
 $('reset').onclick=()=>{
   if(!validPeriod())return;
   const entries=entriesIn(parse($('start').value),parse($('end').value));
-  if(entries.length&&confirm('Сбросить часы и выходные выбранного периода? Все эти дни станут рабочими по 12 часов.')){for(const [date]of entries)delete overrides[date];update();toast('Изменения периода сброшены')}
+  if(entries.length&&confirm('Сбросить часы и выходные выбранного периода? Все эти дни вернутся к часам по своему шаблону.')){for(const [date]of entries)delete overrides[date];update();toast('Изменения периода сброшены')}
 };
 $('cyclePrev').onclick=()=>{if(cycleIndex>0){cycleIndex--;renderCycle();renderCalendar();animateElement($('cycleDate'),-1)}};
 $('cycleNext').onclick=()=>{if(!$('cycleNext').disabled){cycleIndex++;renderCycle();renderCalendar();animateElement($('cycleDate'),1)}};
@@ -315,13 +344,39 @@ $('showCyclePay').onclick=()=>{
   const target=[...$('calendar').children].find(el=>el.dataset.date===key(activeCycle.end));
   if(target){target.classList.add('focusday');target.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'})}
 };
-$('cycleSettings').onclick=()=>{$('cycleLength').value=cycleLength;$('settingsMode').value=$('mode').value;$('settingsDialog').showModal()};
-$('settingsForm').onsubmit=event=>{
-  event.preventDefault();const length=Number($('cycleLength').value);
-  if(!Number.isInteger(length)||length<1||length>366)return;
-  cycleLength=length;$('mode').value=$('settingsMode').value;cycleIndex=findCurrentCycle();
-  $('settingsDialog').close();update();toast('Настройки цикла сохранены');
+function settingsDraft() {
+  const date=$('settingsStart').value,a=parse(date),length=Number($('cycleLength').value);
+  const raw=$('hoursPreset').value==='custom'?$('templateHours').value:$('hoursPreset').value;
+  const hours=Number(raw),mode=$('settingsMode').value;
+  if(!Number.isFinite(a)||!Number.isInteger(length)||length<1||length>366||raw===''||!Number.isFinite(hours)||hours<0.01||hours>24||Math.abs(hours*100-Math.round(hours*100))>0.000001)return null;
+  const templates=hourTemplates.filter(t=>t.start!==date).concat({start:date,hours}).sort((x,y)=>x.start.localeCompare(y.start));
+  const manual=Object.fromEntries(Object.entries(overrides).filter(([d])=>$('templateApply').value!=='reset'||d<date));
+  let due=mode==='work'?workingDue(a,length,manual):a+length*DAY;
+  if(mode==='calendar')while(due<=MAX&&hoursFor(key(due),manual,templates)===0)due+=DAY;
+  if(due>MAX||!Number.isFinite(due))return null;
+  return {date,a,length,hours,mode,templates,manual,due,t:total(a,due,templates,manual)};
+}
+function previewSettings() {
+  const custom=$('hoursPreset').value==='custom';
+  $('customHoursField').hidden=!custom;$('templateHours').disabled=!custom;$('templateHours').required=custom;
+  const draft=settingsDraft();
+  $('settingsPreview').textContent=draft?'Предварительный расчёт первого цикла: '+fmt(draft.a)+' — '+fmt(draft.due)+'. Всего '+num(draft.t.days)+' дней: рабочих '+num(draft.t.worked)+', выходных '+num(draft.t.rest)+'. Часов: '+num(draft.t.hours)+'. Шаблон: '+num(draft.hours)+' ч/день.':'Укажите дату начала, длину цикла и часы от 0,01 до 24 (до двух знаков после запятой).';
+}
+$('cycleSettings').onclick=()=>{
+  $('settingsStart').value=$('start').value;$('cycleLength').value=cycleLength;$('settingsMode').value=$('mode').value;
+  const hours=templateFor($('start').value);
+  $('hoursPreset').value=[7,12].includes(hours)?String(hours):'custom';$('templateHours').value=hours;
+  $('templateApply').value='keep';previewSettings();$('settingsDialog').showModal();
 };
+for(const id of ['settingsStart','cycleLength','settingsMode','hoursPreset','templateHours','templateApply'])$(id).addEventListener('input',previewSettings);
+$('settingsForm').onsubmit=event=>{
+  event.preventDefault();const draft=settingsDraft();if(!draft){previewSettings();return}
+  hourTemplates=draft.templates;overrides=draft.manual;cycleLength=draft.length;
+  $('start').value=draft.date;if(!Number.isFinite(parse($('end').value))||parse($('end').value)<draft.a)$('end').value=key(draft.due);
+  $('mode').value=draft.mode;cycleIndex=0;setView(draft.a,false);
+  $('settingsDialog').close();update();toast('Шаблон применён. Новый цикл пересчитан');
+};
+
 document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>$(button.dataset.close).close());
 function openPayment() {
   if(!activeCycle)return;
@@ -349,7 +404,7 @@ function clearReport() {
 }
 function reportCanvas(state,part) {
   const months=state.months.slice(part*4,part*4+4),rows=Math.ceil(months.length/2);
-  const width=1120,height=428+rows*404;
+  const width=1120,height=428+rows*434;
   const canvas=document.createElement('canvas');
   canvas.width=width*2;canvas.height=height*2;
   const ctx=canvas.getContext('2d');
@@ -380,8 +435,8 @@ function reportCanvas(state,part) {
   const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
   months.forEach((month,i)=>{
     const single=months.length===1,cardWidth=single?1040:512,step=(cardWidth-32)/7;
-    const x=40+(i%2)*528,y=370+Math.floor(i/2)*404;
-    box(x,y,cardWidth,386,'#141e30');
+    const x=40+(i%2)*528,y=370+Math.floor(i/2)*434;
+    box(x,y,cardWidth,416,'#141e30');
     const title=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month));
     text(title[0].toUpperCase()+title.slice(1),x+18,y+34,21,ink,700);
     const date=new Date(month),year=date.getUTCFullYear(),m=date.getUTCMonth();
@@ -390,20 +445,20 @@ function reportCanvas(state,part) {
     for(let d=1;d<=count;d++) {
       const n=Date.UTC(year,m,d),index=offset+d-1,cx=x+16+(index%7)*step,cy=y+78+Math.floor(index/7)*48;
       if(n<state.a||n>state.b){text(d,cx+8,cy+20,15,muted);continue}
-      const h=Object.hasOwn(state.hours,key(n))?state.hours[key(n)]:12;
-      box(cx,cy,step-5,43,h===0?'#422735':h!==12?'#3d3524':'#203b5e',7);
+      const h=hoursFor(key(n),state.hours,state.templates);
+      box(cx,cy,step-5,43,h===0?'#422735':h!==templateFor(key(n),state.templates)?'#3d3524':'#203b5e',7);
       text(d,cx+7,cy+18,15,ink,700);
-      text(h===0?'Вых · 0 ч':num(h)+' ч',cx+7,cy+35,h===0?10:12,h===0?'#ffb3c3':h!==12?'#f2cf88':muted,600);
+      text(h===0?'Вых · 0 ч':num(h)+' ч',cx+7,cy+35,h===0?10:12,h===0?'#ffb3c3':h!==templateFor(key(n),state.templates)?'#f2cf88':muted,600);
     }
     let hours=0,worked=0,rest=0;
     for(let d=1;d<=count;d++) {
       const n=Date.UTC(year,m,d);if(n<state.a||n>state.b)continue;
-      const h=Object.hasOwn(state.hours,key(n))?state.hours[key(n)]:12;
+      const h=hoursFor(key(n),state.hours,state.templates);
       hours+=h;if(h===0)rest++;else worked++;
     }
-    text(num(hours)+' ч  ·  Рабочих: '+worked+'  ·  Выходных: '+rest,x+18,y+359,14,muted,600);
+    text(num(hours)+' ч  ·  Рабочих: '+worked+'  ·  Выходных: '+rest,x+18,y+389,14,muted,600);
   });
-  text('12 ч по умолчанию. Выходной — день, отмеченный как 0 ч.',40,height-25,13,muted);
+  text('Часы по шаблону с учётом изменений. Выходной — 0 ч.',40,height-25,13,muted);
   ctx.textAlign='right';text('Часть '+(part+1)+' / '+state.parts,width-40,height-25,13,muted);ctx.textAlign='left';
   return canvas;
 }
@@ -443,7 +498,7 @@ $('exportReport').onclick=()=>{
   for(let n=Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),1);n<=endMonth;) {
     months.push(n);const date=new Date(n);n=Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,1);
   }
-  reportState={a,b,t:total(a,b),hours:{...overrides},months,parts:Math.ceil(months.length/4),next:0,busy:false};
+  reportState={a,b,t:total(a,b),hours:{...overrides},templates:hourTemplates.map(t=>({...t})),months,parts:Math.ceil(months.length/4),next:0,busy:false};
   $('reportDialog').showModal();appendReportParts();
 };
 $('reportMore').onclick=appendReportParts;
