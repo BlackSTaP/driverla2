@@ -59,13 +59,15 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}dialog[open]{animation:modal
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
 <form id="settingsForm">
   <div class="modalhead"><h2 id="settingsTitle">Настройки цикла</h2><button type="button" data-close="settingsDialog" aria-label="Закрыть">×</button></div>
-  <label for="settingsStart">Начало нового цикла и шаблона</label><input id="settingsStart" type="date" min="1900-01-01" max="9998-12-31" required>
+  <label for="settingsStart">Начало зарплатного цикла</label><input id="settingsStart" type="date" min="1900-01-01" max="9998-12-31" required>
+  <div class="field"><label for="templateStart">Применять новые часы с даты</label><input id="templateStart" type="date" min="1900-01-01" max="9998-12-31" required></div>
   <div class="field"><label for="hoursPreset">Часов в день по умолчанию</label><select id="hoursPreset"><option value="12">12 часов</option><option value="7">7 часов</option><option value="custom">Своё значение</option></select></div>
   <div id="customHoursField" class="field" hidden><label for="templateHours">Свои часы в день · от 0,01 до 24</label><input id="templateHours" type="number" min="0.01" max="24" step="0.01" inputmode="decimal" value="7"></div>
-  <div class="field"><label for="templateApply">Ручные изменения с даты начала</label><select id="templateApply"><option value="keep">Сохранить мои часы и выходные</option><option value="reset">Заполнить заново по шаблону</option></select></div>
+  <div class="field"><label for="templateApply">Ручные изменения с даты новых часов</label><select id="templateApply"><option value="keep">Сохранить мои часы и выходные</option><option value="reset">Заполнить заново по шаблону</option></select></div>
+  <div class="field"><label for="restorePrevious">Если прошлый месяц уже пересчитался ошибочно</label><select id="restorePrevious"><option value="keep">Прошлый месяц не менять</option><option value="12">Восстановить прошлый месяц по 12 ч</option></select></div>
   <div class="field"><label for="cycleLength">Длина цикла в днях</label><input id="cycleLength" type="number" min="1" max="366" step="1" required></div>
   <div class="field"><label for="settingsMode">Правило расчёта</label><select id="settingsMode"><option value="work">Рабочие дни · выходные пропускаются</option><option value="calendar">Календарные дни · перенос с выходного</option></select></div>
-  <div class="modnote">Шаблон действует каждый день с указанной даты, включая субботу и воскресенье, до следующего шаблона. Прошлые дни до этой даты не меняются. Ноль часов в календаре — выходной. При заполнении заново ручные часы и выходные с даты начала заменяются шаблоном.</div>
+  <div class="modnote">Начало цикла и дата новых часов независимы. Например: цикл с 4 октября, 12 ч в октябре и 7 ч с 1 ноября. Дни до даты новых часов сохраняются. Восстановление прошлого месяца возвращает его шаблон на 12 ч, сохраняя ручные часы и выходные. «Заполнить заново» сбрасывает ручные изменения только с даты новых часов.</div>
   <div id="settingsPreview" class="paybox" role="status" aria-live="polite"></div>
   <div class="modalbuttons"><button class="primary" type="submit">Применить и пересчитать</button><button type="button" data-close="settingsDialog">Отмена</button></div>
 </form></dialog>
@@ -346,29 +348,40 @@ $('showCyclePay').onclick=()=>{
 };
 function settingsDraft() {
   const date=$('settingsStart').value,a=parse(date),length=Number($('cycleLength').value);
+  const templateDate=$('templateStart').value,effective=parse(templateDate);
   const raw=$('hoursPreset').value==='custom'?$('templateHours').value:$('hoursPreset').value;
   const hours=Number(raw),mode=$('settingsMode').value;
-  if(!Number.isFinite(a)||!Number.isInteger(length)||length<1||length>366||raw===''||!Number.isFinite(hours)||hours<0.01||hours>24||Math.abs(hours*100-Math.round(hours*100))>0.000001)return null;
-  const templates=hourTemplates.filter(t=>t.start!==date).concat({start:date,hours}).sort((x,y)=>x.start.localeCompare(y.start));
-  const manual=Object.fromEntries(Object.entries(overrides).filter(([d])=>$('templateApply').value!=='reset'||d<date));
+  if(!Number.isFinite(a)||!Number.isFinite(effective)||!Number.isInteger(length)||length<1||length>366||raw===''||!Number.isFinite(hours)||hours<0.01||hours>24||Math.abs(hours*100-Math.round(hours*100))>0.000001)return null;
+  let templates=hourTemplates.map(t=>({...t})),repair=null;
+  if($('restorePrevious').value==='12') {
+    const d=new Date(effective),end=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1),start=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1);
+    if(start<MIN)return null;
+    const before=templateFor(key(end),templates);
+    templates=templates.filter(t=>parse(t.start)<start||parse(t.start)>end).concat({start:key(start),hours:12},{start:key(end),hours:before}).sort((x,y)=>x.start.localeCompare(y.start));
+    repair={start,end:end-DAY};
+  }
+  templates=templates.filter(t=>t.start!==templateDate).concat({start:templateDate,hours}).sort((x,y)=>x.start.localeCompare(y.start));
+  const manual=Object.fromEntries(Object.entries(overrides).filter(([d])=>$('templateApply').value!=='reset'||d<templateDate));
   let due=mode==='work'?workingDue(a,length,manual):a+length*DAY;
   if(mode==='calendar')while(due<=MAX&&hoursFor(key(due),manual,templates)===0)due+=DAY;
   if(due>MAX||!Number.isFinite(due))return null;
-  return {date,a,length,hours,mode,templates,manual,due,t:total(a,due,templates,manual)};
+  return {date,a,templateDate,effective,repair,length,hours,mode,templates,manual,due,t:total(a,due,templates,manual)};
 }
 function previewSettings() {
   const custom=$('hoursPreset').value==='custom';
   $('customHoursField').hidden=!custom;$('templateHours').disabled=!custom;$('templateHours').required=custom;
   const draft=settingsDraft();
-  $('settingsPreview').textContent=draft?'Предварительный расчёт первого цикла: '+fmt(draft.a)+' — '+fmt(draft.due)+'. Всего '+num(draft.t.days)+' дней: рабочих '+num(draft.t.worked)+', выходных '+num(draft.t.rest)+'. Часов: '+num(draft.t.hours)+'. Шаблон: '+num(draft.hours)+' ч/день.':'Укажите дату начала, длину цикла и часы от 0,01 до 24 (до двух знаков после запятой).';
+  $('settingsPreview').textContent=draft?'Новые часы: '+num(draft.hours)+' ч/день с '+fmt(draft.effective)+'. '+(draft.repair?'Восстановление 12 ч: '+fmt(draft.repair.start)+' — '+fmt(draft.repair.end)+', с сохранением ручных изменений. ':'Дни до этой даты не меняются. ')+'Расчёт цикла: '+fmt(draft.a)+' — '+fmt(draft.due)+'. Всего '+num(draft.t.days)+' дней: рабочих '+num(draft.t.worked)+', выходных '+num(draft.t.rest)+'. Часов: '+num(draft.t.hours)+'.':'Укажите корректные даты, длину цикла и часы от 0,01 до 24 (до двух знаков после запятой).';
 }
 $('cycleSettings').onclick=()=>{
   $('settingsStart').value=$('start').value;$('cycleLength').value=cycleLength;$('settingsMode').value=$('mode').value;
-  const hours=templateFor($('start').value);
+  const monthStart=Date.UTC(now.getFullYear(),now.getMonth(),1),cycleStart=parse($('start').value);
+  $('templateStart').value=key(Number.isFinite(cycleStart)?Math.max(monthStart,cycleStart):monthStart);
+  const hours=templateFor($('templateStart').value);
   $('hoursPreset').value=[7,12].includes(hours)?String(hours):'custom';$('templateHours').value=hours;
-  $('templateApply').value='keep';previewSettings();$('settingsDialog').showModal();
+  $('templateApply').value='keep';$('restorePrevious').value='keep';previewSettings();$('settingsDialog').showModal();
 };
-for(const id of ['settingsStart','cycleLength','settingsMode','hoursPreset','templateHours','templateApply'])$(id).addEventListener('input',previewSettings);
+for(const id of ['settingsStart','templateStart','restorePrevious','cycleLength','settingsMode','hoursPreset','templateHours','templateApply'])$(id).addEventListener('input',previewSettings);
 $('settingsForm').onsubmit=event=>{
   event.preventDefault();const draft=settingsDraft();if(!draft){previewSettings();return}
   hourTemplates=draft.templates;overrides=draft.manual;cycleLength=draft.length;
