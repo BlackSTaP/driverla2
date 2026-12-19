@@ -30,7 +30,28 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}dialog[open]{animation:modal
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .quick{grid-template-columns:repeat(5,minmax(0,1fr))}
-.report-dialog{width:min(1000px,calc(100% - 24px));padding:20px}.report-dialog .modalhead{position:sticky;top:-20px;background:var(--panel);padding:12px 0;z-index:1}.report-page{margin:18px 0 28px}.report-page img{display:block;width:100%;height:auto;border-radius:12px;background:var(--bg);margin-bottom:12px}.report-page a{display:inline-block;background:#3873c9;border:1px solid #6b9cde;border-radius:10px;padding:10px 16px;color:#fff;text-decoration:none;font-weight:600}.report-page a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.report-dialog{
+  --preview-height:max(120px,calc(100vh - 172px));
+  --preview-height:max(120px,calc(100dvh - 172px));
+  width:fit-content;max-width:calc(100% - 24px);padding:14px;
+}
+.report-dialog .modalhead{position:sticky;top:-14px;background:var(--panel);padding-bottom:10px;margin:0;z-index:1}
+.report-dialog .modalhead h2{font-size:18px}
+.report-dialog .modalhead button{width:40px;height:40px;padding:0}
+.report-dialog .actions{margin:0;justify-content:center}
+#reportMore{margin-top:14px}
+.report-page{text-align:center}
+.report-page + .report-page{margin-top:24px}
+.report-page img{
+  display:block;margin:0 auto 10px;border-radius:10px;background:var(--bg);
+  width:min(var(--preview-width),calc(var(--preview-height) * var(--ratio)));
+  max-width:100%;height:auto;
+}
+@media(max-width:480px){
+  .report-dialog{padding:8px;max-width:calc(100% - 12px)}
+  .report-dialog .modalhead{top:-8px}
+}
+.report-page a{display:inline-block;background:#3873c9;border:1px solid #6b9cde;border-radius:10px;padding:10px 16px;color:#fff;text-decoration:none;font-weight:600}.report-page a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 </style>
 </head>
 <body><main class="wrap"><h1>Календарь часов</h1><p class="subtitle">Ваш график, выходные и дата зарплаты</p><div class="layout"><section class="panel"><div class="dates"><div><label for="start">Начальная дата</label><input id="start" type="date" min="1900-01-01" max="9998-12-31"></div><div><label for="end">Конечная дата</label><input id="end" type="date" min="1900-01-01" max="9998-12-31"></div></div><div id="error" class="error" role="alert"></div><div class="nav"><button id="prev" aria-label="Предыдущий месяц">‹</button><strong id="month"></strong><button id="next" aria-label="Следующий месяц">›</button></div><div class="week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div id="calendar" class="grid"></div><div class="legend"><span><i class="dot" style="background:#3c6598"></i>Выбранный период</span><span><i class="dot" style="background:#91733e"></i>Свои часы</span><span><i class="dot" style="background:#804457"></i>Выходной</span><span><i class="dot" style="background:#6ce3b7"></i>Зарплата</span></div><div id="scheduleHint" class="hint"></div><div class="actions"><button id="today">Текущий месяц</button><button id="toStart">К начальной дате</button><button id="reset">Сбросить изменения периода</button></div><div id="changes" class="changes"></div></section><section class="panel"><h2>Итоги выбранного периода</h2><div class="stats"><div class="stat main"><span class="caption">Всего рабочих часов</span><div class="value" id="hours">—</div></div><div class="stat"><span class="caption">Рабочих дней</span><div class="value" id="worked">—</div></div><div class="stat"><span class="caption">Выходных</span><div class="value" id="rest">—</div></div></div><div class="detail" id="period"></div><div class="detail" id="customInfo"></div>
@@ -83,7 +104,6 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}dialog[open]{animation:modal
 </form></dialog>
 <dialog id="reportDialog" class="report-dialog" aria-labelledby="reportTitle">
   <div class="modalhead"><h2 id="reportTitle">Скриншот отчёта</h2><button type="button" data-close="reportDialog" aria-label="Закрыть">×</button></div>
-  <p class="detail">Сохраните PNG для отправки или отчёта. Для длинного периода изображения разделены на части, чтобы даты и часы оставались читаемыми. На телефоне изображение также можно сохранить долгим нажатием.</p>
   <div id="reportPages" aria-live="polite"></div>
   <div class="actions"><button id="reportMore" type="button" hidden>Показать следующие части</button></div>
 </dialog>
@@ -492,6 +512,7 @@ async function appendReportParts() {
     const until=Math.min(state.next+3,state.parts);
     while(state.next<until&&reportState===state) {
       const part=state.next,canvas=reportCanvas(state,part);
+      const {width,height}=canvas;
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
       canvas.width=canvas.height=0;
       if(reportState!==state)return;
@@ -499,6 +520,9 @@ async function appendReportParts() {
       const url=URL.createObjectURL(blob);reportUrls.push(url);
       const page=document.createElement('div');page.className='report-page';
       const img=document.createElement('img');img.src=url;img.alt='График работы с часами и выходными. Часть '+(part+1);img.loading='lazy';
+      img.width=width;img.height=height;
+      img.style.setProperty('--ratio',String(width/height));
+      img.style.setProperty('--preview-width',Math.min(width/2,960)+'px');
       const link=document.createElement('a');link.href=url;
       link.download='График_'+key(state.a)+'_'+key(state.b)+(state.parts>1?'_'+(part+1):'')+'.png';
       link.textContent='Сохранить PNG'+(state.parts>1?' · часть '+(part+1)+' из '+state.parts:'');
