@@ -437,108 +437,84 @@ function clearReport() {
 }
 function reportCanvas(state,part) {
   const months=state.months.slice(part*4,part*4+4),single=months.length===1;
-  const width=single?816:1352, margin=28, gap=16, columns=single?1:2;
+  const width=single?756:1248,margin=24,gap=16,columns=single?1:2;
   const cardW=(width-2*margin-gap*(columns-1))/columns;
-  const rowH=single?68:56, pad=single?20:16;
-  const step=(cardW-2*pad)/8;
+  const rowH=single?72:60,pad=single?18:13,step=(cardW-2*pad)/7;
   const calendar=months.map(month=>{
     const date=new Date(month),year=date.getUTCFullYear(),m=date.getUTCMonth();
     const count=new Date(Date.UTC(year,m+1,0)).getUTCDate(),offset=(date.getUTCDay()+6)%7;
-    const weeks=Array.from({length:Math.ceil((offset+count)/7)},()=>({days:[],sum:0}));
-    // Sum hundredths of an hour so the weekly and monthly totals agree.
-    const sums=[0,0,0],counts=[0,0,0];
-    for(let d=1;d<=count;d++){
-      const n=Date.UTC(year,m,d),i=offset+d-1,week=weeks[Math.floor(i/7)];
-      const day={d,col:i%7};
-      week.days.push(day);
-      if(n<state.a||n>state.b)continue;
-      const k=key(n),h=hoursFor(k,state.hours,state.templates);
-      const kind=h===0?2:h===templateFor(k,state.templates)?0:1;
-      const units=Math.round(h*100);
-      day.kind=kind;day.h=h;week.sum+=units;sums[kind]+=units;counts[kind]++;
-    }
-    const title=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(date);
-    return {title:title[0].toUpperCase()+title.slice(1),weeks,sums,counts};
+    const title=new Intl.DateTimeFormat('ru-RU',{month:'long',timeZone:'UTC'}).format(date);
+    return {year,m,count,offset,weeks:Math.ceil((offset+count)/7),title:title[0].toUpperCase()+title.slice(1)+' '+year};
   });
-  const cardH=156+(single?calendar[0].weeks.length:6)*rowH;
-  const height=222+Math.ceil(months.length/columns)*(cardH+gap)+12;
+  // Align neighbouring months without reserving unused weeks below the last row.
+  const rows=[];
+  calendar.forEach(({weeks},i)=>{
+    const row=Math.floor(i/columns);
+    rows[row]=Math.max(rows[row]||0,104+weeks*rowH);
+  });
+  const height=190+rows.reduce((sum,h)=>sum+h+gap,0)+8;
   const canvas=document.createElement('canvas');
   canvas.width=width*2;canvas.height=height*2;
   const ctx=canvas.getContext('2d');
   if(!ctx)throw new Error('Canvas unavailable');
   ctx.scale(2,2);
-  const ink='#f2f6ff',muted='#acbdd3',mint='#68e6ca',panel='#142237',bg='#091321';
-  const colors=['#8bc3ff','#ffd192','#ff9eae'],fills=['#203c5e','#443624','#452838'];
+  const ink='#f4f6ff',muted='#b1bed6',panel='#161f33';
+  function gradient(x,y,w,h,a,b){
+    const fill=ctx.createLinearGradient(x,y,x+w,y+h);
+    fill.addColorStop(0,a);fill.addColorStop(1,b);return fill;
+  }
   function box(x,y,w,h,fill,r=12){
     ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
   }
-  function text(value,x,y,size,color=ink,weight=500,align='left',limit=width){
+  function text(value,x,y,size,color=ink,weight=500,align='center',limit=width){
     ctx.font=weight+' '+size+'px system-ui, Segoe UI, sans-serif';
     ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(value),x,y,limit);
   }
-  ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
-  // Calendar mark and selected dates.
-  box(margin,24,44,44,mint,13);
-  box(margin+10,36,24,23,bg,5);
-  for(const dx of [15,26])box(margin+dx,32,3,8,bg,1);
-  box(margin+13,42,18,2,mint,1);
-  for(const dx of [15,21,27])box(margin+dx,48,3,4,mint,1);
-  text('График работы',86,55,27,ink,750);
-  text(fmt(state.a)+' — '+fmt(state.b),width-margin,53,18,muted,550,'right',width-355);
-  const t=state.t,hero=single?216:308,statW=(width-2*margin-hero)/3;
-  box(margin,88,width-2*margin,116,panel,18);
-  box(margin,88,hero,116,'#123b40',18);
-  text('Всего часов',margin+22,122,16,mint,600);
-  text(num(t.hours)+' ч',margin+22,178,42,mint,750,'left',hero-40);
-  const stats=[['Рабочих дней',num(t.worked)+' из '+num(t.days)],['Выходных',num(t.rest)],
-    ['Средняя смена',t.worked?num(t.hours/t.worked)+' ч':'—']];
+  ctx.fillStyle=gradient(0,0,width,height,'#121b31','#0a1020');
+  ctx.fillRect(0,0,width,height);
+  box(margin,24,38,38,gradient(margin,24,38,38,'#a4caff','#a89aff'),12);
+  box(margin+9,34,20,19,'#172443',4);
+  for(const dx of [13,23])box(margin+dx,31,2,6,'#172443',1);
+  box(margin+12,39,14,2,'#b8caff',1);
+  for(const dx of [12,17,22])box(margin+dx,44,3,3,'#b8caff',1);
+  text('График работы',76,52,26,ink,720,'left');
+  text(fmt(state.a)+' — '+fmt(state.b),width-margin,49,17,muted,500,'right',width-320);
+  const t=state.t,statW=(width-2*margin-24)/3;
+  const stats=[
+    ['Всего часов',num(t.hours)+' ч'],
+    ['Рабочих дней',num(t.worked)],
+    ['Выходных',num(t.rest)]
+  ];
   stats.forEach(([label,value],i)=>{
-    const x=margin+hero+i*statW;
-    if(i)box(x,111,1,70,'#314258',0);
-    text(label,x+statW/2,124,16,muted,550,'center',statW-16);
-    text(value,x+statW/2,175,32,ink,700,'center',statW-12);
+    const x=margin+i*(statW+12);
+    box(x,82,statW,92,i?panel:gradient(x,82,statW,92,'#385db6','#6155b4'),16);
+    text(label,x+statW/2,111,16,i?muted:'#e1eaff',550);
+    text(value,x+statW/2,155,34,ink,720,'center',statW-24);
   });
-  calendar.forEach(({title,weeks,sums,counts},i)=>{
-    const x=margin+(i%columns)*(cardW+gap),y=222+Math.floor(i/columns)*(cardH+gap);
-    const left=x+pad,right=x+cardW-pad;
-    box(x,y,cardW,cardH,panel,18);
-    text(title,left,y+38,22,ink,700);
-    const days=counts[0]+counts[1]+counts[2],hours=(sums[0]+sums[1])/100;
-    const longest=Math.max(...weeks.flatMap(w=>w.days.map(day=>day.h||0)));
-    const summary=state.months.length===1&&longest?'Самая длинная смена · '+num(longest)+' ч':days+' дн.  ·  '+num(hours)+' ч';
-    text(summary,right,y+37,16,muted,600,'right');
-    const mid=j=>left+(j+0.5)*step;
-    ['Пн','Вт','Ср','Чт','Пт','Сб','Вс','Итого'].forEach((label,j)=>{
-      text(label,mid(j),y+75,15,j===7?mint:muted,600,'center');
+  calendar.forEach(({year,m,count,offset,title},i)=>{
+    const row=Math.floor(i/columns),x=margin+(i%columns)*(cardW+gap);
+    const y=190+(row?rows[0]+gap:0),center=x+cardW/2;
+    box(x,y,cardW,rows[row],panel,18);
+    const line=cardW/2-pad-108;
+    for(const start of [x+pad+4,center+104])box(start,y+30,line,1,'#33405a',0);
+    text(title,center,y+37,21,ink,650);
+    const mid=j=>x+pad+(j+0.5)*step;
+    ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach((label,j)=>{
+      text(label,mid(j),y+72,15,muted,600);
     });
-    const peak=Math.max(...weeks.map(w=>w.sum));
-    weeks.forEach((week,k)=>{
-      const top=y+88+k*rowH;
-      let active=false;
-      for(const {d,col,h,kind} of week.days){
-        const cx=mid(col);
-        if(kind===undefined){text(d,cx,top+rowH/2+2,15,'#7489a4',500,'center');continue}
-        active=true;
-        box(cx-step/2+3,top,step-6,rowH-6,fills[kind],10);
-        text(d,cx,top+(single?25:21),single?19:16,ink,700,'center');
-        text(h?num(h)+' ч':'Вых.',cx,top+rowH-17,single?16:14,colors[kind],650,'center',step-10);
+    for(let d=1;d<=count;d++){
+      const n=Date.UTC(year,m,d),index=offset+d-1;
+      const cx=mid(index%7),top=y+88+Math.floor(index/7)*rowH;
+      if(n<state.a||n>state.b){
+        text(d,cx,top+rowH/2+2,16,'#75839e');continue;
       }
-      if(!active)return;
-      const cx=mid(7),bar=step-24;
-      text(num(week.sum/100)+' ч',cx,top+rowH/2-2,single?17:15,mint,700,'center',step-4);
-      box(cx-bar/2,top+rowH/2+9,bar,5,'#2a4253',3);
-      if(week.sum)box(cx-bar/2,top+rowH/2+9,bar*week.sum/peak,5,mint,3);
-    });
-    const bottom=y+cardH;
-    box(left,bottom-54,right-left,1,'#2a3d56',0);
-    ['По шаблону','Свои часы','Выходные'].forEach((label,j)=>{
-      const pos=left+(right-left)*[0,0.37,0.72][j];
-      box(pos,bottom-33,11,11,colors[j],4);
-      const value=j===2?counts[j]:num(sums[j]/100)+' ч';
-      text(label+' · '+value,pos+18,bottom-22,single?16:14,muted,550,'left',(right-left)*[0.37,0.35,0.28][j]-20);
-    });
+      const h=hoursFor(key(n),state.hours,state.templates),off=h===0;
+      box(cx-step/2+4,top,step-8,rowH-8,off?'#402b40':'#233654',11);
+      text(d,cx,top+(single?26:21),single?20:17,ink,680);
+      text(off?'Вых.':num(h)+' ч',cx,top+rowH-18,single?16:14,off?'#ffb4c7':'#a6ceff',600,'center',step-14);
+    }
   });
-  if(state.parts>1)text('Часть '+(part+1)+' из '+state.parts+'  ·  Сверху указаны итоги за весь период',margin,height-8,13,muted);
+  if(state.parts>1)text('Часть '+(part+1)+' из '+state.parts,width/2,height-7,12,muted);
   return canvas;
 }
 async function appendReportParts() {
