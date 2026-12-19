@@ -417,7 +417,18 @@ function clearReport() {
 }
 function reportCanvas(state,part) {
   const months=state.months.slice(part*4,part*4+4),rows=Math.ceil(months.length/2);
-  const width=1120,height=428+rows*434;
+  const single=months.length===1, width=single?752:1120;
+  const cardWidth=single?width-80:512, step=(cardWidth-32)/7;
+  const weekHeight=single?60:48;
+  function monthInfo(month) {
+    const date=new Date(month),year=date.getUTCFullYear(),m=date.getUTCMonth();
+    const count=new Date(Date.UTC(year,m+1,0)).getUTCDate(),offset=(date.getUTCDay()+6)%7;
+    return {year,m,count,offset,weeks:Math.ceil((offset+count)/7)};
+  }
+  const calendar=months.map(monthInfo);
+  const cardHeight=128+(single?calendar[0].weeks:6)*weekHeight;
+  const height=428+rows*(cardHeight+18);
+  const statWidth=(width-80-3*16)/4;
   const canvas=document.createElement('canvas');
   canvas.width=width*2;canvas.height=height*2;
   const ctx=canvas.getContext('2d');
@@ -438,30 +449,28 @@ function reportCanvas(state,part) {
   text(fmt(state.a)+' — '+fmt(state.b),40,124,19,muted);
   const t=state.t;
   [['Всего дней',num(t.days)],['Рабочих дней',num(t.worked)],['Выходных',num(t.rest)],['Всего часов',num(t.hours)+' ч']].forEach(([label,value],i)=>{
-    const x=40+i*264;box(x,178,248,100,'#0e1829');
-    text(label,x+18,207,15,muted);text(value,x+18,253,32,i===3?blue:ink,750);
+    const x=40+i*(statWidth+16);box(x,178,statWidth,100,'#0e1829');
+    text(label,x+18,207,15,muted);text(value,x+18,253,single?26:32,i===3?blue:ink,750);
   });
   text('Всего дней = рабочие + выходные. Итоги за весь выбранный период.',40,309,16,muted);
   [['#3c6598','Рабочий день'],['#91733e','Свои часы'],['#804457','Выходной · 0 ч']].forEach(([color,label],i)=>{
-    const x=40+i*245;box(x,331,14,14,color,4);text(label,x+23,344,14,muted);
+    const x=40+i*(single?218:245);box(x,331,14,14,color,4);text(label,x+23,344,14,muted);
   });
   const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
   months.forEach((month,i)=>{
-    const single=months.length===1,cardWidth=single?1040:512,step=(cardWidth-32)/7;
-    const x=40+(i%2)*528,y=370+Math.floor(i/2)*434;
-    box(x,y,cardWidth,416,'#141e30');
+    const x=40+(i%2)*528,y=370+Math.floor(i/2)*(cardHeight+18);
+    box(x,y,cardWidth,cardHeight,'#141e30');
     const title=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month));
     text(title[0].toUpperCase()+title.slice(1),x+18,y+34,21,ink,700);
-    const date=new Date(month),year=date.getUTCFullYear(),m=date.getUTCMonth();
-    const count=new Date(Date.UTC(year,m+1,0)).getUTCDate(),offset=(date.getUTCDay()+6)%7;
+    const {year,m,count,offset}=calendar[i];
     weekdays.forEach((d,j)=>text(d,x+28+j*step,y+65,13,muted,600));
     for(let d=1;d<=count;d++) {
-      const n=Date.UTC(year,m,d),index=offset+d-1,cx=x+16+(index%7)*step,cy=y+78+Math.floor(index/7)*48;
+      const n=Date.UTC(year,m,d),index=offset+d-1,cx=x+16+(index%7)*step,cy=y+78+Math.floor(index/7)*weekHeight;
       if(n<state.a||n>state.b){text(d,cx+8,cy+20,15,muted);continue}
       const h=hoursFor(key(n),state.hours,state.templates);
-      box(cx,cy,step-5,43,h===0?'#422735':h!==templateFor(key(n),state.templates)?'#3d3524':'#203b5e',7);
-      text(d,cx+7,cy+18,15,ink,700);
-      text(h===0?'Вых · 0 ч':num(h)+' ч',cx+7,cy+35,h===0?10:12,h===0?'#ffb3c3':h!==templateFor(key(n),state.templates)?'#f2cf88':muted,600);
+      box(cx,cy,step-5,weekHeight-5,h===0?'#422735':h!==templateFor(key(n),state.templates)?'#3d3524':'#203b5e',7);
+      text(d,cx+7,cy+(single?22:18),single?17:15,ink,700);
+      text(h===0?'Вых · 0 ч':num(h)+' ч',cx+7,cy+weekHeight-13,single?14:(h===0?10:12),h===0?'#ffb3c3':h!==templateFor(key(n),state.templates)?'#f2cf88':muted,600);
     }
     let hours=0,worked=0,rest=0;
     for(let d=1;d<=count;d++) {
@@ -469,7 +478,7 @@ function reportCanvas(state,part) {
       const h=hoursFor(key(n),state.hours,state.templates);
       hours+=h;if(h===0)rest++;else worked++;
     }
-    text(num(hours)+' ч  ·  Рабочих: '+worked+'  ·  Выходных: '+rest,x+18,y+389,14,muted,600);
+    text(num(hours)+' ч  ·  Рабочих: '+worked+'  ·  Выходных: '+rest,x+18,y+cardHeight-27,14,muted,600);
   });
   text('Часы по шаблону с учётом изменений. Выходной — 0 ч.',40,height-25,13,muted);
   ctx.textAlign='right';text('Часть '+(part+1)+' / '+state.parts,width-40,height-25,13,muted);ctx.textAlign='left';
